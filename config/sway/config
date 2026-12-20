@@ -250,7 +250,7 @@ bar {
 
 include /etc/sway/config.d/*
 exec sh -c 'command -v blueman-applet >/dev/null 2>&1 && blueman-applet'
-exec sh -c 'command -v mako >/dev/null 2>&1 && mako'
+exec sh -c '~/.config/sway/apply-popup-scale.sh --wait >/dev/null 2>&1 || true; command -v mako >/dev/null 2>&1 && mako'
 exec ~/.config/sway/renumber-workspaces.sh
 exec ~/.config/sway/autostart.sh
 for_window [app_id="vpn-prompt"] floating enable

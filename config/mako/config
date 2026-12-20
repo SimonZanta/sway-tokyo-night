@@ -1,14 +1,8 @@
-font=Ubuntu 11
+include=~/.config/mako/sway-popup.conf
 background-color=#1a1b26e6
 text-color=#c0caf5
 border-color=#7aa2f7
-border-size=2
-border-radius=10
-padding=10,14
-margin=10
-width=360
 icons=1
-max-icon-size=40
 default-timeout=5000
 anchor=top-right
 

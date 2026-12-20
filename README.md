@@ -72,6 +72,7 @@ This is my actual setup, so a few bits are personal. After installing:
 |---|---|---|
 | Layout & autostart | `~/.config/sway/layout.json` | Monitors and workspaces left to right, the apps started on each workspace and their icons. See [Monitors, workspaces and autostart](#monitors-workspaces-and-autostart). Run `~/.config/sway/apply-layout.sh` after editing to apply it on the fly. |
 | Icons | `~/.config/sway/icons.json`, `~/.config/sway/icons.local.json` | Built-in icon names and glyphs. Put your own icons in `icons.local.json`. |
+| Popup size | `~/.config/sway/apply-popup-scale.sh` | Popups scale with the display by default. Set `SWAY_UI_SCALE=0.9` (or another factor) when running the script to override the automatic size. |
 | Keyboard layout | `~/.config/sway/config` | `us` + `cz` (qwerty), switched with `Alt+Shift`. Change `xkb_layout`. |
 
 There are no monitor names to change either: the outputs are detected at startup, left to right.
@@ -134,7 +135,7 @@ It reassigns the workspaces to the connected outputs, regenerates the Waybar wor
 ~/.config/sway/apply-layout.sh --no-launch  # only reassign workspaces and refresh icons
 ```
 
-At login `autostart.sh` runs `apply-layout.sh --all --wait`.
+At login `autostart.sh` updates the popup scaling and runs `apply-layout.sh --all --wait`.
 
 ### Switching workspaces
 
@@ -201,6 +202,33 @@ All built-in icons:
 | `atom` | 󰝨 | `flask` | 󰂓 |
 | `map` | 󰍍 | `tag` | 󰓹 |
 | `bookmark` | 󰃀 |  |  |
+
+## Popup scaling
+
+Fuzzel (launcher, power menu and notification action menu) and mako notifications scale with the display. The focused output's logical height is compared with a 1440p reference and multiplied by a 1.2 base, so the same popup keeps roughly the same relative size at 720p, 1080p, 1440p or 4K, and output scaling (`swaymsg output ... scale`) is respected too. In practice the factor is 0.60 at 720p, 0.90 at 1080p, 1.20 at 1440p and 1.80 at 4K. Fuzzel uses `dpi-aware=no`, so a laptop panel's physical DPI does not inflate it independently of the screen size.
+
+The defaults live in two generated include files, imported by the normal configs:
+
+- `~/.config/fuzzel/sway-popup.ini` — font, padding, line height, border width and radius
+- `~/.config/mako/sway-popup.conf` — font, width, padding, margin, border and icon size
+
+Both are written by `~/.config/sway/apply-popup-scale.sh`. It runs automatically at login (`autostart.sh`, and before mako starts), and reloads mako if it is already running. After changing resolution or connecting a different monitor, run it again:
+
+```sh
+~/.config/sway/apply-popup-scale.sh
+```
+
+Tune the automatic size or override it completely when needed:
+
+```sh
+SWAY_UI_BASE_SCALE=1.3 ~/.config/sway/apply-popup-scale.sh
+SWAY_UI_SCALE=0.9 ~/.config/sway/apply-popup-scale.sh
+SWAY_UI_REFERENCE_HEIGHT=1080 ~/.config/sway/apply-popup-scale.sh
+```
+
+`SWAY_UI_SCALE` sets an exact factor and ignores the screen size, while `SWAY_UI_BASE_SCALE` keeps automatic scaling and makes every popup larger or smaller relative to the screen.
+
+Do not edit the two generated include files directly; edit the scaling defaults in `config/sway/apply-popup-scale.sh` and reinstall or rerun it.
 
 ## The bar
 
@@ -270,7 +298,7 @@ Heads up: **`Super+l` locks the screen instead of focusing right.** Use `Super+R
 
 ## Notifications and lock screen
 
-**mako** sits top right: 360px wide, rounded, blue border, gone after 5 seconds. Critical ones get a red border and stay until you dismiss them. Blueman prompts that need an answer (pairing and so on) also stay put. `Super+n` lets you pick a notification action in fuzzel.
+**mako** sits top right: rounded, blue border, gone after 5 seconds. It is 360px wide at 1× scale (324px at 1080p, 432px at 1440p) and scales with the display (see [Popup scaling](#popup-scaling)). Critical ones get a red border and stay until you dismiss them. Blueman prompts that need an answer (pairing and so on) also stay put. `Super+n` lets you pick a notification action in fuzzel.
 
 **gtklock** gets the Tokyo Night background, a big 72px blue clock, a rounded password field and a blue unlock button.
 
