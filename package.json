@@ -1,0 +1,14 @@
+{
+  "name": "sway-tokyo-night-cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive menu for the sway-tokyo-night helper scripts",
+  "scripts": {
+    "menu": "node cli.mjs",
+    "cli": "node cli.mjs"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.8.2"
+  }
+}
