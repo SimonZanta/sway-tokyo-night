@@ -46,6 +46,24 @@ The autostart reads the layout in `~/.config/sway/layout.json` and checks which 
 
 **It overwrites your existing configs** for those apps. No backup is made, so copy your `~/.config` folders somewhere first if you care about them.
 
+## Interactive menu (optional)
+
+`cli.mjs` is a small interactive Node.js menu (built with [Inquirer.js](https://github.com/SBoudrias/Inquirer.js)) for the helper scripts, divided into sections with dividers. Node.js 20.17+ or 22.13+ is required.
+
+```sh
+npm install
+npm run menu        # or: node cli.mjs
+```
+
+Sections and commands:
+
+- **Install**: `install.sh`
+- **Sway sessions (GDM)**: `setup-integrated-session.sh`, `setup-unsupported-session.sh`, `remove-sessions.sh`
+- **Sway layout**: `apply-layout.sh` (update on the fly), or apply and launch all configured apps
+- **Exit**
+
+Use the arrow keys and `Enter` to pick a command. It runs in the repository root with its output shown in the terminal, so `sudo` password prompts work normally, and the menu returns when the command finishes. `Ctrl+C` exits.
+
 ## Things you need to change
 
 This is my actual setup, so a few bits are personal. After installing:
