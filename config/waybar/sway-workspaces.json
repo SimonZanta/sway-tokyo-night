@@ -1,0 +1,21 @@
+{
+  "sway/workspaces": {
+    "disable-scroll": true,
+    "all-outputs": false,
+    "format": "{icon}",
+    "sort-by-number": true,
+    "format-icons": {
+      "101:1": "󰆍",
+      "102:2": "󰅩",
+      "103:3": "󰖟",
+      "104:4": "󰝚",
+      "105:5": "5",
+      "106:6": "6",
+      "107:7": "7",
+      "108:8": "8",
+      "109:9": "9",
+      "110:10": "10",
+      "default": "•"
+    }
+  }
+}

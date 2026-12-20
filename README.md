@@ -2,7 +2,7 @@
 
 ![Tokyo Night sway desktop with a floating waybar](screenshots/desktop.png)
 
-**Tokyo Night on sway for Ubuntu. Floating pill bar, every app themed, and each monitor gets its own workspace 1, 2, 3.**
+**Tokyo Night on sway for Ubuntu. Floating pill bar, every app themed, and each monitor gets its own configurable workspaces, icons and startup apps.**
 
 | | |
 |---|---|
@@ -42,6 +42,8 @@ cd sway-tokyo-night
 
 `install.sh` installs sway, swaybg, waybar, mako, fuzzel, foot, gtklock, swaylock, blueman, network-manager-gnome, pulseaudio-utils, playerctl, brightnessctl, grim, jq and the Ubuntu font. It then copies `config/` into `~/.config`, puts the Nerd Font symbols into `~/.local/share/fonts`, and reloads sway and mako if sway is already running.
 
+The autostart reads the layout in `~/.config/sway/layout.json` and checks which programs are actually installed before launching them, so a machine with only some of the apps (or no Snap) still boots cleanly.
+
 **It overwrites your existing configs** for those apps. No backup is made, so copy your `~/.config` folders somewhere first if you care about them.
 
 ## Things you need to change
@@ -50,33 +52,144 @@ This is my actual setup, so a few bits are personal. After installing:
 
 | What | Where | Why |
 |---|---|---|
-| Autostart | `~/.config/sway/autostart.sh` | On login it opens two foot terminals, DBeaver, Google Chrome and Spotify (snap) and drops each one on its workspace. Edit it or delete it. |
-| Monitor names | `~/.config/sway/config` | Workspaces 1-3 of the left monitor are pinned to `HDMI-A-2`, the right monitor to `HDMI-A-1`. Run `swaymsg -t get_outputs` and put your own output names in. |
+| Layout & autostart | `~/.config/sway/layout.json` | Monitors and workspaces left to right, the apps started on each workspace and their icons. See [Monitors, workspaces and autostart](#monitors-workspaces-and-autostart). Run `~/.config/sway/apply-layout.sh` after editing to apply it on the fly. |
+| Icons | `~/.config/sway/icons.json`, `~/.config/sway/icons.local.json` | Built-in icon names and glyphs. Put your own icons in `icons.local.json`. |
 | Keyboard layout | `~/.config/sway/config` | `us` + `cz` (qwerty), switched with `Alt+Shift`. Change `xkb_layout`. |
 
-## Workspaces per monitor
+There are no monitor names to change either: the outputs are detected at startup, left to right.
 
-This is the part I'd miss most on any other setup.
+## Monitors, workspaces and autostart
 
-Monitors are counted left to right, and `Super+1` takes you to workspace 1 **of the monitor you're on**. So the left screen has its own 1, 2, 3 and the right screen has its own 1, 2, 3. No more workspace 7 ending up on the wrong display.
+Everything about monitors, workspaces and startup apps is defined in **`~/.config/sway/layout.json`**. The default file reproduces the setup: monitor 1 has terminal, code and database, monitor 2 has web, music and document.
 
-The first workspaces on each monitor are fixed and get their own icon and colour in the bar:
+Monitors are listed **left to right** (`monitors[0]` is the leftmost screen) and workspaces inside each monitor are listed **left to right** (the first workspace is the leftmost one). You can define as many monitors and workspaces as you like: at startup only as many monitor definitions as there are connected outputs are used, from the left, and definitions for missing monitors are ignored (their workspaces are not created and their apps are not started).
 
-| | 1 | 2 | 3 |
+```json
+{
+  "monitors": [
+    {
+      "workspaces": [
+        { "apps": ["foot", "foot"], "icon": "terminal" },
+        { "apps": [], "icon": "code" },
+        { "apps": ["dbeaver"], "icon": "database" }
+      ]
+    },
+    {
+      "workspaces": [
+        { "apps": ["browser"], "icon": "browser" },
+        { "apps": ["spotify"], "icon": "music" },
+        { "apps": [], "icon": "document" }
+      ]
+    }
+  ]
+}
+```
+
+- Each entry in `monitors` is one monitor, left to right. Each `workspaces` entry is one workspace on that monitor, left to right.
+- `"icon"` is optional: it is an icon name from the list below, or your own glyph/name. If it is missing or empty, the workspace shows its slot number.
+- `"apps"` is a list of programs to start on that workspace. Only apps that are actually installed are launched; the rest are skipped silently. `"apps": []` creates an icon-only workspace.
+- You can use these aliases instead of full program names:
+
+| Alias | Starts |
+|---|---|
+| `browser` | the first installed of Chrome, Chromium, Brave, Firefox |
+| `chrome` / `chromium` / `firefox` / `brave` | the first installed of that browser family |
+| `terminal` | `foot` |
+| `dbeaver`, `spotify` | DBeaver, Spotify (including the Snap install) |
+
+Any other string is run as a command as long as its first word is installed, e.g. `"apps": ["foot", "dbeaver"]`. To open several browsers on one workspace, list them (`["chrome", "firefox", "brave"]`); every installed one is launched.
+
+The default layout is the two-monitor setup. If you only have one monitor and still want the browser and Spotify, put them on monitor 1's workspaces or add another workspace to monitor 1.
+
+### Updating on the fly
+
+After editing `~/.config/sway/layout.json`, run:
+
+```sh
+~/.config/sway/apply-layout.sh
+```
+
+It reassigns the workspaces to the connected outputs, regenerates the Waybar workspace icons (and reloads Waybar), and starts the apps for new or empty workspaces. Workspaces that already have windows are left as they are. New windows of the apps it starts are moved to their workspace automatically. Other options:
+
+```sh
+~/.config/sway/apply-layout.sh --all        # (used at login) launch every configured app
+~/.config/sway/apply-layout.sh --no-launch  # only reassign workspaces and refresh icons
+```
+
+At login `autostart.sh` runs `apply-layout.sh --all --wait`.
+
+### Switching workspaces
+
+`Super+1` takes you to workspace 1 **of the monitor you're on**; `Super+0` is workspace 10. `Super+t` opens the next free workspace on the current monitor and `Super+Shift+t` moves the focused window to a new one. Extra workspaces above the ones in `layout.json` are renumbered so there are never gaps. Under the hood workspaces are named like `201:1` (monitor 2, slot 1), but the bar only shows the icon.
+
+### Icons
+
+Icons use the bundled Symbols Nerd Font. Built-in names live in `~/.config/sway/icons.json`. To add or override icons, create **`~/.config/sway/icons.local.json`** (or put it in `config/sway/` before running `install.sh`) with a JSON object mapping names to glyphs:
+
+```json
+{
+  "my-icon": "󰀄"
+}
+```
+
+Then use `"icon": "my-icon"` in `layout.json`. You can also put a literal glyph or character directly in `"icon"`; anything that is not a known icon name is used as-is. `icons.local.json` overrides built-in names and keeps the rest.
+
+All built-in icons:
+
+| Name | Icon | Name | Icon |
 |---|---|---|---|
-| **Left monitor** | terminal (green) | code (purple) | database (yellow) |
-| **Right monitor** | web (blue) | music (teal) | |
-
-Need more? `Super+t` opens the next free one (4, 5, ...) on the current monitor, and `Super+Shift+t` sends the focused window to a new one. When a workspace from 4 up closes, the rest renumber themselves so there are never gaps.
-
-Under the hood they're named like `21:1` (monitor 2, workspace 1), but the bar only shows the number or the icon.
+| `terminal` | 󰆍 | `code` | 󰅩 |
+| `database` | 󰆼 | `browser` | 󰖟 |
+| `web` | 󰖟 | `music` | 󰝚 |
+| `document` | 󰈙 | `folder` | 󰉋 |
+| `chat` | 󰭹 | `email` | 󰇮 |
+| `calendar` | 󰃭 | `settings` | 󰒓 |
+| `camera` | 󰄀 | `games` | 󰊖 |
+| `image` | 󰋩 | `video` | 󰕧 |
+| `phone` | 󰏲 | `lock` | 󰌾 |
+| `wifi` | 󰖩 | `work` | 󰃖 |
+| `monitor` | 󰍹 | `user` | 󰀄 |
+| `shopping` | 󰄐 | `health` | 󰋑 |
+| `notes` | 󰏫 | `calculator` | 󰃬 |
+| `cloud` | 󰅟 | `downloads` | 󰇚 |
+| `notifications` | 󰂚 | `favorites` | 󰓎 |
+| `fire` | 󰈸 | `palette` | 󰏘 |
+| `tools` | 󱁤 | `finance` | 󰠟 |
+| `movie` | 󰎁 | `tv` | 󰔂 |
+| `printer` | 󰐪 | `keyboard` | 󰌌 |
+| `mouse` | 󰍽 | `headphones` | 󰋋 |
+| `microphone` | 󰍬 | `translate` | 󰗊 |
+| `flag` | 󰈻 | `search` | 󰍉 |
+| `home` | 󰋜 | `rss` | 󰑫 |
+| `clipboard` | 󰅇 | `apps` | 󰣆 |
+| `puzzle` | 󰐱 | `rocket` | 󰑣 |
+| `clock` | 󰥔 | `timer` | 󱎫 |
+| `battery` | 󰁹 | `network` | 󰛳 |
+| `server` | 󰒋 | `docker` | 󰡨 |
+| `git` | 󰊢 | `cube` | 󰆦 |
+| `spotify` | 󰓇 | `firefox` | 󰈹 |
+| `linux` | 󰌽 | `tags` | 󰅴 |
+| `file-code` | 󰈮 | `chart` | 󰄪 |
+| `book` | 󰂽 | `lightning` | 󱐋 |
+| `sun` | 󰖙 | `moon` | 󰖔 |
+| `school` | 󰑴 | `news` | 󰎕 |
+| `cash` | 󰄔 | `bank` | 󰁰 |
+| `store` | 󰓜 | `airplane` | 󰀝 |
+| `car` | 󰄋 | `bike` | 󰂣 |
+| `coffee` | 󰅶 | `food` | 󰉚 |
+| `bed` | 󰋣 | `trophy` | 󰔸 |
+| `gift` | 󰹄 | `shield` | 󰒘 |
+| `key` | 󰌆 | `robot` | 󰚩 |
+| `atom` | 󰝨 | `flask` | 󰂓 |
+| `map` | 󰍍 | `tag` | 󰓹 |
+| `bookmark` | 󰃀 |  |  |
 
 ## The bar
 
 Floating waybar at the top, rounded and slightly see-through, with every module in its own pill.
 
 **Left**
-- **Workspaces**: icons and colours as above. Focused is a blue pill, urgent is red.
+- **Workspaces**: icons from `layout.json` (see above). Focused is a blue pill, urgent is red.
 - **Sway mode**: an orange pill when you're in a mode like resize.
 - **Window title**: the focused window, cut at 50 characters.
 

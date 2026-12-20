@@ -1,0 +1,12 @@
+{
+  "monitors": [
+    {
+      "workspaces": [
+        { "apps": ["foot", "foot"], "icon": "terminal" },
+        { "apps": ["zed"], "icon": "code" },
+        { "apps": ["firefox"], "icon": "browser" },
+        { "apps": ["spotify"], "icon": "music" }
+      ]
+    }
+  ]
+}
