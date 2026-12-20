@@ -153,12 +153,11 @@ input type:keyboard {
     bindsym $mod+Shift+0 exec ~/.config/sway/workspace.sh 10 move
     # Note: workspaces can have any name you want, not just numbers.
     # We just use 1-10 as the default.
-    workspace 11:1 output HDMI-A-2
-    workspace 12:2 output HDMI-A-2
-    workspace 13:3 output HDMI-A-2
-    workspace 21:1 output HDMI-A-1
-    workspace 22:2 output HDMI-A-1
-    workspace 23:3 output HDMI-A-1
+    #
+    # Workspaces 1-10 are switched per monitor by workspace.sh; their names
+    # and the workspaces assigned to each output come from layout.json
+    # (applied by autostart.sh / apply-layout.sh), so no monitor names are
+    # hardcoded here.
     bindsym $mod+t exec ~/.config/sway/workspace.sh new
     bindsym $mod+Shift+t exec ~/.config/sway/workspace.sh new move
 #
@@ -250,8 +249,8 @@ bar {
 }
 
 include /etc/sway/config.d/*
-exec blueman-applet
-exec mako
+exec sh -c 'command -v blueman-applet >/dev/null 2>&1 && blueman-applet'
+exec sh -c 'command -v mako >/dev/null 2>&1 && mako'
 exec ~/.config/sway/renumber-workspaces.sh
 exec ~/.config/sway/autostart.sh
 for_window [app_id="vpn-prompt"] floating enable
