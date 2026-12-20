@@ -14,5 +14,6 @@ gsettings set org.blueman.general plugin-list "['!StatusNotifierItem']"
 
 if [ -n "$SWAYSOCK" ]; then
     swaymsg reload
-    makoctl reload
+    [ -x ~/.config/sway/apply-popup-scale.sh ] && ~/.config/sway/apply-popup-scale.sh || true
+    makoctl reload 2>/dev/null || true
 fi
