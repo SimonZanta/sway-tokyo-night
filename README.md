@@ -264,6 +264,68 @@ The screenshots are from [SwayFX](https://github.com/WillPower3309/swayfx). `ins
 sway -c ~/.config/sway/config-fx
 ```
 
+## GPU sessions: integrated and external
+
+Sway refuses to start when it finds a GPU using a driver it does not support, such as a proprietary or otherwise unsupported driver. Two helpers register GDM sessions for the two ways around it:
+
+| Situation | Run | Session to pick |
+|---|---|---|
+| The machine has a supported integrated GPU | `./setup-integrated-session.sh` | **Sway (integrated GPU)** |
+| Sway should use the external GPU, including a desktop with only an external GPU | `./setup-unsupported-session.sh` | **Sway (unsupported GPU)** |
+
+Both sessions append Sway's output to `logs/error.log` in the project root (the setup helper creates the `logs/` directory). Re-run the setup helper after updating these files so the login entry includes the redirection; the change takes effect on the next login.
+
+The integrated helper is the clean option when the integrated GPU can drive your screen. It sets `WLR_DRM_DEVICES`, so wlroots opens only that DRM device and unsupported drivers are never checked. The compositor runs on the integrated GPU, while the external GPU stays available to compute workloads.
+
+`WLR_DRM_DEVICES` is a colon-separated list in wlroots, so a `/dev/dri/by-path/pci-...` device name (which contains colons) cannot be passed directly — wlroots would split it into nonexistent paths. The helper therefore creates a colon-free symlink, `/etc/sway/integrated-gpu`, pointing at the detected device and passes that to sway.
+
+Run the helper; it finds the integrated/primary supported GPU, prints it, points the symlink at it, and registers a GDM session that launches sway with only that device:
+
+```sh
+./setup-integrated-session.sh
+```
+
+The session starts sway with `WLR_DRM_DEVICES=/etc/sway/integrated-gpu`, so unsupported drivers are never opened. Log out and pick **Sway (integrated GPU)** at the login screen (or test it from a TTY with `WLR_DRM_DEVICES=/etc/sway/integrated-gpu sway`). Inside sway:
+
+```sh
+swaymsg -t get_outputs   # outputs driven by the supported GPU
+```
+
+The catch: on a laptop the internal panel is usually on the integrated GPU, but an external port may be wired to the external GPU. An integrated-only sway cannot drive that output, so this is a single-monitor setup unless the port is wired to the supported GPU. Desktops with only an external GPU should use the unsupported session below.
+
+## External GPU (`--unsupported-gpu`, experimental)
+
+If sway needs to drive outputs on the external GPU — or the machine has no integrated GPU, like a desktop with only an external GPU — register the experimental session:
+
+```sh
+./setup-unsupported-session.sh
+```
+
+This writes a GDM entry that runs `sway --unsupported-gpu`, letting it open the external GPU even when its driver is unsupported.
+
+Pick **Sway (unsupported GPU)** at login. Sway still prefers the boot GPU as its primary renderer, but it can also use the external GPU for outputs.
+
+This is **unsupported**: sway warns about unsupported drivers for a reason. It generally works with recent drivers, but expect glitches, and don't report crashes upstream. If it misbehaves and you have a supported integrated GPU, fall back to the integrated-only session above.
+
+## Switching and cleanup
+
+Both session entries can exist at the same time — the login screen simply shows both, so you can switch by choosing the other one. If the integrated session cannot drive all your outputs, register the external session too:
+
+```sh
+./setup-unsupported-session.sh
+./remove-sessions.sh integrated
+```
+
+If the integrated session exits straight back to the login screen, check `logs/error.log` in the project root (sessions started before logging was added are in `journalctl -b`): messages like `Unable to open /dev/dri/by-path/pci-... as KMS device` mean the device path was split at colons. Re-run `./setup-integrated-session.sh` to recreate the colon-free symlink and the session entry.
+
+To remove the generated entries completely (the helper's `/etc/sway/integrated-gpu` symlink is removed too):
+
+```sh
+./remove-sessions.sh              # both
+./remove-sessions.sh integrated   # only the integrated one
+./remove-sessions.sh unsupported  # only the unsupported one
+```
+
 ## Colours
 
 Straight Tokyo Night:
